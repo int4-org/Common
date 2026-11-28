@@ -561,6 +561,80 @@ public abstract class AbstractBTreeListTest {
   @ParameterizedTest
   @CsvSource({
     "8,   8",
+    "16,  8",
+    "8,   16",
+    "32,  32"
+  })
+  void repeatedIteratorSetAfterCloneShouldUpdateEveryTime(int nodeSize, int leafSize) {
+    int size = 100;
+    List<Integer> original = createSequence(size, nodeSize, leafSize);
+
+    for(int index = 0; index < size; index++) {
+      List<Integer> list = copy(original);
+      ListIterator<Integer> iterator = list.listIterator(index);
+
+      assertThat(iterator.next()).isEqualTo(index);
+
+      iterator.set(-index - 1);
+      iterator.set(-index - 2);
+
+      assertThat(list.get(index)).isEqualTo(-index - 2);
+      assertThat(original.get(index)).isEqualTo(index);
+
+      if(index + 1 < size) {
+        assertThat(iterator.next()).isEqualTo(index + 1);
+      }
+    }
+
+    for(int index = 1; index <= size; index++) {
+      List<Integer> list = copy(original);
+      ListIterator<Integer> iterator = list.listIterator(index);
+
+      assertThat(iterator.previous()).isEqualTo(index - 1);
+
+      iterator.set(-index - 1);
+      iterator.set(-index - 2);
+
+      assertThat(list.get(index - 1)).isEqualTo(-index - 2);
+      assertThat(original.get(index - 1)).isEqualTo(index - 1);
+
+      assertThat(iterator.next()).isEqualTo(-index - 2);
+
+      if(index < size) {
+        assertThat(iterator.next()).isEqualTo(index);
+      }
+    }
+  }
+
+  @Test
+  void iteratorSetShouldBeVisibleToOtherIteratorsWithoutInvalidatingThem() {
+    List<Integer> list = createIntList(8, 8);
+
+    for(int i = 0; i < 100; i++) {
+      list.add(i);
+    }
+
+    Iterator<Integer> reader = list.iterator();
+
+    assertThat(reader.next()).isEqualTo(0);
+
+    ListIterator<Integer> writer = list.listIterator(50);
+
+    assertThat(writer.next()).isEqualTo(50);
+
+    writer.set(-1);
+
+    for(int i = 1; i < 50; i++) {
+      assertThat(reader.next()).isEqualTo(i);
+    }
+
+    assertThat(reader.next()).isEqualTo(-1);
+    assertThat(list.get(50)).isEqualTo(-1);
+  }
+
+  @ParameterizedTest
+  @CsvSource({
+    "8,   8",
     "16,  64",
     "32,  4096"
   })

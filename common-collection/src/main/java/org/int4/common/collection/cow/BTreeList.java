@@ -752,6 +752,15 @@ public final class BTreeList<E> extends AbstractList<E> implements Cloneable, Fo
 
       checkModCount();
 
+      boolean lastWasNext = lastReturnedIndex == nextIndex - 1;
+      int setPos = lastWasNext ? pos - 1 : pos;
+
+      if(leaf.isOwnedBy(owner)) {
+        leaf.setValue(setPos, obj);
+
+        return;
+      }
+
       try {
         long before = version;
 
@@ -759,6 +768,7 @@ public final class BTreeList<E> extends AbstractList<E> implements Cloneable, Fo
 
         if(version != before) {
           expectedVersion = version;
+
           initialize(nextIndex);
         }
       }

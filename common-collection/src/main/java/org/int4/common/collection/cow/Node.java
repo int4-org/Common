@@ -286,6 +286,10 @@ final class Node {  // package private until there is a good reason to allow pub
     return new Node(this, owner);
   }
 
+  boolean isOwnedBy(Owner owner) {
+    return this.owner == owner;
+  }
+
   /**
    * Returns the size of this node, which is the number of slots it has. A node is full
    * (see {@link #isFull()}) when all of its slots are in use. The size of a leaf that is
@@ -586,7 +590,7 @@ final class Node {  // package private until there is a good reason to allow pub
     return parentUsedSlots == 2 ? usedSlots <= slots.length / 3 : usedSlots < slots.length / 2;
   }
 
-  private Object setValue(int index, Object value) {
+  Object setValue(int index, Object value) {
     int mask = slots.length - 1;
     int rotatedIndex = (rotation + index) & mask;
     Object old = slots[rotatedIndex];
