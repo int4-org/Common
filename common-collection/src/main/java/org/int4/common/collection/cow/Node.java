@@ -498,6 +498,28 @@ final class Node {  // package private until there is a good reason to allow pub
     }
   }
 
+  int addAll(Owner owner, int relativeIndex, Iterator<?> iterator, int remaining) {
+    if(isLeaf()) {
+      return insertValues(relativeIndex, iterator, remaining);
+    }
+
+    int i = relativeIndex == 0 ? 0 : childFor(relativeIndex - 1);
+    Node child = ownedChild(owner, i);
+
+    int inserted = child.addAll(owner, relativeIndex - before(i), iterator, remaining);
+
+    if(inserted > 0) {
+      adjustSize(i, inserted);
+      checkDrift();
+
+      if(child.isFull()) {
+        child.redistributeAfterInsert(owner, this, i);
+      }
+    }
+
+    return inserted;
+  }
+
   Object remove(Owner owner, int relativeIndex) {
     if(isLeaf()) {
       return removeValue(relativeIndex);
@@ -661,6 +683,63 @@ final class Node {  // package private until there is a good reason to allow pub
     usedSlots += max;
 
     return max;
+  }
+
+  private int insertValues(int index, Iterator<?> iterator, int remaining) {
+    assert isLeaf();
+    assert !isFull() : "trying to insert in " + this + " which is already full";
+
+    int toInsert = Math.min(slots.length - usedSlots, remaining);
+    int mask = slots.length - 1;
+    int endSize = usedSlots - index;
+    int r = rotation;
+    int writeIndex;
+    boolean nearEnd = index >= endSize;
+
+    if(nearEnd) {  // insert near end?
+      writeIndex = (index + r) & mask;
+
+      if(endSize > 0) {  // nothing to move when adding at the end
+        RingArrays.copy(slots, writeIndex, (writeIndex + toInsert) & mask, endSize);
+      }
+    }
+    else {
+      rotation = (r - toInsert) & mask;
+      writeIndex = (rotation + index) & mask;
+
+      if(index > 0) {  // nothing to move when adding at the start
+        RingArrays.copy(slots, r, rotation, index);
+      }
+    }
+
+    int actual = 0;
+
+    while(actual < toInsert && iterator.hasNext()) {
+      slots[(writeIndex + actual) & mask] = iterator.next();
+      actual++;
+    }
+
+    if(actual < toInsert) {  // iterator ended early; close the unused part of the gap
+      int extra = toInsert - actual;
+      int prefixAndInserted = index + actual;
+
+      if(endSize <= prefixAndInserted) {
+        if(endSize > 0) {
+          RingArrays.copy(slots, (writeIndex + toInsert) & mask, (writeIndex + actual) & mask, endSize);
+        }
+      }
+      else {
+        RingArrays.copy(slots, rotation, (rotation + extra) & mask, prefixAndInserted);
+
+        rotation = (rotation + extra) & mask;
+      }
+
+      RingArrays.clear(slots, (rotation + usedSlots + actual) & mask, extra);
+    }
+
+    usedSlots += actual;
+
+    return actual;
   }
 
   private void insertNode(int index, Node value) {

@@ -446,16 +446,60 @@ public final class BTreeList<E> extends AbstractList<E> implements Cloneable, Fo
 
   @Override
   public boolean addAll(Collection<? extends E> c) {
-    checkMutable();
-
-    return super.addAll(c);
+    return addAll(size, c);
   }
 
   @Override
   public boolean addAll(int index, Collection<? extends E> c) {
     checkMutable();
+    Objects.checkIndex(index, size + 1);
 
-    return super.addAll(index, c);
+    Iterator<? extends E> iterator = c.iterator();
+
+    if(!iterator.hasNext()) {
+      return false;
+    }
+
+    int remaining = c.size();
+
+    modCount++;
+    version++;
+
+    root = root.owned(owner);
+
+    int currentIndex = index;
+
+    while(remaining > 0) {
+      int inserted = root.addAll(owner, currentIndex, iterator, remaining);
+
+      if(inserted == 0) {
+        if(iterator.hasNext()) {
+          throw new IllegalStateException("unable to insert batch");
+        }
+
+        break;
+      }
+
+      currentIndex += inserted;
+      size += inserted;
+      remaining -= inserted;
+
+      if(root.isFull()) {
+        if(!root.isLeaf() || size == leafSize) {
+          root = root.splitFullRoot(owner, nodeSize);
+          height++;
+        }
+        else {
+          root = root.copyOf(owner, size * 2);
+        }
+      }
+    }
+
+    if(iterator.hasNext()) {
+      throw new ConcurrentModificationException();
+    }
+
+    return true;
   }
 
   @Override

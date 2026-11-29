@@ -606,6 +606,34 @@ public abstract class AbstractBTreeListTest {
     }
   }
 
+  @ParameterizedTest
+  @CsvSource({
+    "8,   8",
+    "16,  8",
+    "8,   16",
+    "32,  32"
+  })
+  void addAllAtVariousPositionsShouldMatchReference(int nodeSize, int leafSize) {
+    int baseSize = 1000;
+    List<Integer> base = createSequence(baseSize, nodeSize, leafSize);
+    List<Integer> values = new ArrayList<>();
+
+    for(int i = 0; i < 300; i++) {
+      values.add(-i - 1);
+    }
+
+    for(int position : new int[] {0, 1, 7, 8, baseSize / 2, baseSize - 1, baseSize}) {
+      List<Integer> list = copy(base);
+      List<Integer> reference = new ArrayList<>(base);
+
+      list.addAll(position, values);
+      reference.addAll(position, values);
+
+      assertThat(list).containsExactlyElementsOf(reference);
+      assertThat(base).containsExactlyElementsOf(createSequence(baseSize, nodeSize, leafSize));
+    }
+  }
+
   @Test
   void iteratorSetShouldBeVisibleToOtherIteratorsWithoutInvalidatingThem() {
     List<Integer> list = createIntList(8, 8);

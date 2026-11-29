@@ -25,9 +25,12 @@
 package org.int4.common.collection.cow;
 
 import java.lang.reflect.Field;
+import java.util.AbstractCollection;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.ConcurrentModificationException;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.ListIterator;
@@ -362,6 +365,58 @@ public class BTreeListTest extends AbstractBTreeListTest {
     }
 
     assertThat(list).containsExactlyElementsOf(expected);
+  }
+
+  @Test
+  void addAllShouldHandleIteratorEndingBeforeReportedSize() {
+    List<Integer> values = List.of(-1, -2, -3, -4, -5);
+
+    for(int position : new int[] {0, 1, 7, 8, 50, 99, 100}) {
+      BTreeList<Integer> list = new BTreeList<>(8, 8);
+
+      for(int i = 0; i < 100; i++) {
+        list.add(i);
+      }
+
+      Collection<Integer> source = collectionReportingSize(values, 20);
+      List<Integer> expected = new ArrayList<>();
+
+      for(int i = 0; i < 100; i++) {
+        expected.add(i);
+      }
+
+      expected.addAll(position, values);
+
+      assertThat(list.addAll(position, source)).isTrue();
+      assertThat(list).containsExactlyElementsOf(expected);
+    }
+  }
+
+  @Test
+  void addAllShouldThrowWhenIteratorHasMoreElementsThanReportedSize() {
+    BTreeList<Integer> list = new BTreeList<>(8, 8);
+
+    for(int i = 0; i < 100; i++) {
+      list.add(i);
+    }
+
+    Collection<Integer> source = collectionReportingSize(List.of(-1, -2, -3), 1);
+
+    assertThatThrownBy(() -> list.addAll(50, source)).isInstanceOf(ConcurrentModificationException.class);
+  }
+
+  private static <E> Collection<E> collectionReportingSize(List<E> values, int size) {
+    return new AbstractCollection<>() {
+      @Override
+      public Iterator<E> iterator() {
+        return values.iterator();
+      }
+
+      @Override
+      public int size() {
+        return size;
+      }
+    };
   }
 
   private static <E> BTreeList<E> frozen(BTreeList<E> list) {
