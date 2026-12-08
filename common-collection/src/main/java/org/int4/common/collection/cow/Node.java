@@ -29,6 +29,7 @@ import java.util.Arrays;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Consumer;
 
 import org.int4.common.collection.util.RingArrays;
 
@@ -818,6 +819,57 @@ final class Node {  // package private until there is a good reason to allow pub
 
   int getUsedSlots() {
     return usedSlots;
+  }
+
+  /*
+   * Copies all values of the tree rooted at this node, in order, to the given array starting
+   * at the given position. Returns the position after the last copied value. Each leaf is
+   * copied with at most two bulk copies, as its values may wrap around the end of its array.
+   */
+  int copyValuesTo(Object[] dest, int destPos) {
+    if(!isLeaf()) {
+      int pos = destPos;
+
+      for(int i = 0; i < usedSlots; i++) {
+        pos = getNode(i).copyValuesTo(dest, pos);
+      }
+
+      return pos;
+    }
+
+    int first = Math.min(usedSlots, slots.length - rotation);
+
+    System.arraycopy(slots, rotation, dest, destPos, first);
+    System.arraycopy(slots, 0, dest, destPos + first, usedSlots - first);
+
+    return destPos + usedSlots;
+  }
+
+  /*
+   * Passes all values of the tree rooted at this node, in order, to the given consumer.
+   */
+  void forEachValue(Consumer<Object> action) {
+    if(!isLeaf()) {
+      for(int i = 0; i < usedSlots; i++) {
+        getNode(i).forEachValue(action);
+      }
+
+      return;
+    }
+
+    Object[] array = slots;
+    int first = Math.min(usedSlots, array.length - rotation);
+    int end = rotation + first;
+
+    for(int i = rotation; i < end; i++) {
+      action.accept(array[i]);
+    }
+
+    int rest = usedSlots - first;
+
+    for(int i = 0; i < rest; i++) {
+      action.accept(array[i]);
+    }
   }
 
   private static final int REDIST_SIZE = 4;

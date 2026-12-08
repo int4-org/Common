@@ -76,6 +76,81 @@ public class BTreeListTest extends AbstractBTreeListTest {
     return ((BTreeList<T>)list).clone();
   }
 
+  /*
+   * Builds a list and a mirror with the same content, after enough inserts and removes at
+   * and near the start that leaves have wrapped around the end of their arrays.
+   */
+  private static BTreeList<Integer> randomList(int size, List<Integer> mirror) {
+    BTreeList<Integer> list = new BTreeList<>(8, 8);
+    Random random = new Random(size);
+
+    for(int i = 0; i < size; i++) {
+      int index = i % 3 == 0 ? 0 : random.nextInt(list.size() + 1);
+
+      list.add(index, i);
+      mirror.add(index, i);
+    }
+
+    for(int i = 0; i < size / 4; i++) {
+      int index = i % 2 == 0 ? 0 : random.nextInt(list.size());
+
+      list.remove(index);
+      mirror.remove(index);
+    }
+
+    return list;
+  }
+
+  @ParameterizedTest
+  @ValueSource(ints = {0, 1, 7, 8, 100, 1000, 5000})
+  void toArrayShouldReturnTheElementsInOrder(int size) {
+    List<Integer> mirror = new ArrayList<>();
+    BTreeList<Integer> list = randomList(size, mirror);
+
+    assertThat(list.toArray()).containsExactlyElementsOf(mirror);
+    assertThat(list.toArray(new Integer[0])).containsExactlyElementsOf(mirror);
+    assertThat(list.toArray(new Integer[list.size()])).containsExactlyElementsOf(mirror);
+  }
+
+  @Test
+  void toArrayShouldUseAndTerminateALargerArray() {
+    BTreeList<Integer> list = new BTreeList<>(List.of(1, 2, 3));
+    Integer[] array = new Integer[] {9, 9, 9, 9, 9};
+
+    assertThat(list.toArray(array)).isSameAs(array).containsExactly(1, 2, 3, null, 9);
+  }
+
+  @Test
+  void toArrayShouldRejectAnIncompatibleArrayType() {
+    BTreeList<Integer> list = new BTreeList<>(List.of(1, 2, 3));
+
+    assertThatThrownBy(() -> list.toArray(new String[0])).isInstanceOf(ArrayStoreException.class);
+  }
+
+  @ParameterizedTest
+  @ValueSource(ints = {0, 1, 7, 8, 100, 1000, 5000})
+  void forEachShouldVisitTheElementsInOrder(int size) {
+    List<Integer> mirror = new ArrayList<>();
+    BTreeList<Integer> list = randomList(size, mirror);
+    List<Integer> visited = new ArrayList<>();
+
+    list.forEach(visited::add);
+
+    assertThat(visited).containsExactlyElementsOf(mirror);
+  }
+
+  @Test
+  void forEachShouldRejectANullAction() {
+    assertThatThrownBy(() -> new BTreeList<Integer>().forEach(null)).isInstanceOf(NullPointerException.class);
+  }
+
+  @Test
+  void forEachShouldDetectAStructuralModificationByTheAction() {
+    BTreeList<Integer> list = new BTreeList<>(List.of(1, 2, 3));
+
+    assertThatThrownBy(() -> list.forEach(e -> list.add(4))).isInstanceOf(ConcurrentModificationException.class);
+  }
+
   @Test
   void cloneShouldShareRootUntilModified() throws Exception {
     BTreeList<Integer> list = new BTreeList<>(8, 8);

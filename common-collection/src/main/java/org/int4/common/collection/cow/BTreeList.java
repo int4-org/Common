@@ -33,6 +33,7 @@ import java.util.Iterator;
 import java.util.ListIterator;
 import java.util.NoSuchElementException;
 import java.util.Objects;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
 
@@ -628,6 +629,43 @@ public final class BTreeList<E> extends AbstractList<E> implements Cloneable, Fo
     clone.freeze();
 
     return clone;
+  }
+
+  @Override
+  public Object[] toArray() {
+    Object[] array = new Object[size];
+
+    root.copyValuesTo(array, 0);
+
+    return array;
+  }
+
+  @Override
+  @SuppressWarnings("unchecked")
+  public <T> T[] toArray(T[] a) {
+    T[] array = a.length >= size ? a : (T[])java.lang.reflect.Array.newInstance(a.getClass().getComponentType(), size);
+
+    root.copyValuesTo(array, 0);
+
+    if(array.length > size) {
+      array[size] = null;
+    }
+
+    return array;
+  }
+
+  @Override
+  @SuppressWarnings("unchecked")
+  public void forEach(Consumer<? super E> action) {
+    Objects.requireNonNull(action, "action");
+
+    int expectedModCount = modCount;
+
+    root.forEachValue((Consumer<Object>)action);
+
+    if(modCount != expectedModCount) {
+      throw new ConcurrentModificationException();
+    }
   }
 
   @Override
