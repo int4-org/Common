@@ -314,18 +314,18 @@ final class Node {  // package private until there is a good reason to allow pub
    * @param index an index relative to this node, cannot be negative or exceed the size of the tree
    * @return a {@link Slot} with the leaf and the index relative to that leaf, never {@code null}
    */
+  @SuppressWarnings("all")  // block parameter reassignment warning, used here to save bytecodes
   public Slot findSlot(int index) {
     Node node = this;
-    int relativeIndex = index;
 
     while(!node.isLeaf()) {
-      int i = node.childFor(relativeIndex);
+      int i = node.childFor(index);
 
-      relativeIndex -= node.before(i);
+      index -= node.before(i);
       node = node.getNode(i);
     }
 
-    return new Slot(node, relativeIndex);  // usually removed by escape analysis
+    return new Slot(node, index);  // usually removed by escape analysis
   }
 
   /**
@@ -339,14 +339,14 @@ final class Node {  // package private until there is a good reason to allow pub
    * @param index an index relative to this node, cannot be negative or exceed the size of the tree
    * @return the leaf holding the given index, never {@code null}
    */
+  @SuppressWarnings("all")  // block parameter reassignment warning, used here to save bytecodes
   public Node findLeaf(int index) {
     Node node = this;
-    int relativeIndex = index;
 
     while(!node.isLeaf()) {
-      int i = node.childFor(relativeIndex);
+      int i = node.childFor(index);
 
-      relativeIndex -= node.before(i);
+      index -= node.before(i);
       node = node.getNode(i);
     }
 
@@ -377,8 +377,6 @@ final class Node {  // package private until there is a good reason to allow pub
       node = (Node)node.slots[0];
     }
 
-    assert node.isLeaf() : "tree is higher than the given height: " + height;
-
     return node;
   }
 
@@ -391,8 +389,6 @@ final class Node {  // package private until there is a good reason to allow pub
     for(int h = height; h > 0; h--) {
       node = (Node)node.slots[node.usedSlots - 1];
     }
-
-    assert node.isLeaf() : "tree is higher than the given height: " + height;
 
     return node;
   }
@@ -434,21 +430,19 @@ final class Node {  // package private until there is a good reason to allow pub
    * Counting the levels down is cheaper than testing every node on the way for being a leaf,
    * as it gives a loop that is known to be finite and has no data dependent exit.
    */
+  @SuppressWarnings("all")  // block parameter reassignment warning, used here to save bytecodes
   Object get(int relativeIndex, int height) {
     Node node = this;
-    int index = relativeIndex;
 
     for(int h = height; h > 0; h--) {
-      int key = index + node.rotation;
-      int i = node.childFor(index, key);
+      int key = relativeIndex + node.rotation;
+      int i = node.childFor(relativeIndex, key);
 
-      index = key - node.childStarts[i];
+      relativeIndex = key - node.childStarts[i];
       node = (Node)node.slots[i];
     }
 
-    assert node.isLeaf() : "tree is higher than the given height: " + height;
-
-    return node.slots[(index + node.rotation) & (node.slots.length - 1)];
+    return node.slots[(relativeIndex + node.rotation) & (node.slots.length - 1)];
   }
 
   Object set(Owner owner, int relativeIndex, Object value) {
