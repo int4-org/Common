@@ -1,5 +1,9 @@
+# blanket ignore everything starting with a dot:
+.*
+
+# explicitely include some files and directories starting with a dot:
+!.gitignore
+!.github/
+
+# exclude build folders:
 target
-.classpath
-.project
-.settings
-.flattened-pom.xml
