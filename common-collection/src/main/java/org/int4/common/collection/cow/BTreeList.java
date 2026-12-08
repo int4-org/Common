@@ -712,14 +712,25 @@ public final class BTreeList<E> extends AbstractList<E> implements Cloneable, Fo
     private int expectedModCount;
     private long expectedVersion;
 
+    /*
+     * The leaf the cursor is in, and a copy of the parts of it that next and previous need for
+     * every element. The copies make the per element path independent of the leaf, and must
+     * be kept in sync with it, which is done every time the leaf is replaced (see bindLeaf).
+     * To avoid allocating the iterator, in next/previous the bindLeaf copy is done inline as
+     * bindLeaf would be a rare call.
+     */
     private Node leaf;
-    private int pos;
+    private int leafStart;  // index in the list of the first element of leaf
+    private Object[] values;  // the array of leaf
+    private int rotation;  // the rotation of leaf
+    private int used;  // the number of values in leaf
 
     private TreeListIterator(int index) {
       expectedModCount = modCount;
       expectedVersion = version;
+      nextIndex = index;
 
-      initialize(index);
+      bindLeaf();
     }
 
     @Override
@@ -740,20 +751,28 @@ public final class BTreeList<E> extends AbstractList<E> implements Cloneable, Fo
           throw new ConcurrentModificationException();
         }
 
-        initialize(nextIndex);
+        bindLeaf();
         expectedVersion = version;
       }
 
-      if(nextIndex == size) {
-        throw new NoSuchElementException();
+      int slot = nextIndex - leafStart;
+
+      if(slot == used) {
+        if(nextIndex == size) {  // only at the end of a leaf can the end of the list have been reached
+          throw new NoSuchElementException();
+        }
+
+        Node node = root.findLeaf(nextIndex);
+
+        leaf = node;
+        values = node.valuesArray();
+        rotation = node.valuesRotation();
+        used = node.getUsedSlots();
+        leafStart = nextIndex;
+        slot = 0;
       }
 
-      if(pos == leaf.getUsedSlots()) {
-        leaf = root.findLeaf(nextIndex);
-        pos = 0;
-      }
-
-      Object current = leaf.getValue(pos++);
+      Object current = values[(slot + rotation) & (values.length - 1)];
 
       lastReturnedIndex = nextIndex++;
 
@@ -768,26 +787,32 @@ public final class BTreeList<E> extends AbstractList<E> implements Cloneable, Fo
           throw new ConcurrentModificationException();
         }
 
-        initialize(nextIndex);
+        bindLeaf();
         expectedVersion = version;
       }
 
-      if(nextIndex == 0) {
-        throw new NoSuchElementException();
-      }
-
       int index = nextIndex - 1;
+      int slot = index - leafStart;
 
-      if(pos == 0) {
-        leaf = root.findLeaf(index);
-        pos = leaf.getUsedSlots();
+      if(slot < 0) {
+        if(index < 0) {  // only at the start of a leaf can the start of the list have been reached
+          throw new NoSuchElementException();
+        }
+
+        Node node = root.findLeaf(index);
+
+        leaf = node;
+        values = node.valuesArray();
+        rotation = node.valuesRotation();
+        used = node.getUsedSlots();
+        slot = used - 1;
+        leafStart = index - slot;
       }
 
-      pos--;
       nextIndex = index;
       lastReturnedIndex = index;
 
-      return (E)leaf.getValue(pos);
+      return (E)values[(slot + rotation) & (values.length - 1)];
     }
 
     @Override
@@ -819,7 +844,7 @@ public final class BTreeList<E> extends AbstractList<E> implements Cloneable, Fo
         nextIndex--;
       }
 
-      initialize(nextIndex);
+      bindLeaf();
 
       lastReturnedIndex = -1;  // prevents remove being allowed twice
     }
@@ -834,8 +859,7 @@ public final class BTreeList<E> extends AbstractList<E> implements Cloneable, Fo
 
       checkModCount();
 
-      boolean lastWasNext = lastReturnedIndex == nextIndex - 1;
-      int setPos = lastWasNext ? pos - 1 : pos;
+      int setPos = lastReturnedIndex - leafStart;
 
       if(leaf.isOwnedBy(owner)) {
         leaf.setValue(setPos, obj);
@@ -851,7 +875,7 @@ public final class BTreeList<E> extends AbstractList<E> implements Cloneable, Fo
         if(version != before) {
           expectedVersion = version;
 
-          initialize(nextIndex);
+          bindLeaf();
         }
       }
       catch(IndexOutOfBoundsException ex) {  // note: only occurs if list was shrunk concurrently after mod count was already checked
@@ -872,7 +896,7 @@ public final class BTreeList<E> extends AbstractList<E> implements Cloneable, Fo
         expectedModCount = modCount;
         expectedVersion = version;
 
-        initialize(nextIndex);
+        bindLeaf();
       }
       catch(IndexOutOfBoundsException ex) {  // note: only occurs if list was shrunk concurrently after mod count was already checked
         throw new ConcurrentModificationException();
@@ -889,12 +913,19 @@ public final class BTreeList<E> extends AbstractList<E> implements Cloneable, Fo
       }
     }
 
-    private void initialize(int index) {
-      Slot slot = root.findSlot(index);
+    /*
+     * Binds the cached leaf and its start index to the leaf that holds the
+     * element at nextIndex, which is the leaf the cursor is in.
+     */
+    private void bindLeaf() {
+      Slot slot = root.findSlot(nextIndex);
+      Node node = slot.node();
 
-      this.leaf = slot.node();
-      this.pos = slot.index();
-      this.nextIndex = index;
+      this.leaf = node;
+      this.values = node.valuesArray();
+      this.rotation = node.valuesRotation();
+      this.used = node.getUsedSlots();
+      this.leafStart = nextIndex - slot.index();
     }
   }
 }

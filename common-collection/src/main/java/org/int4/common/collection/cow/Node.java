@@ -821,6 +821,14 @@ final class Node {  // package private until there is a good reason to allow pub
     return usedSlots;
   }
 
+  Object[] valuesArray() {
+    return slots;
+  }
+
+  int valuesRotation() {
+    return rotation;
+  }
+
   /*
    * Copies all values of the tree rooted at this node, in order, to the given array starting
    * at the given position. Returns the position after the last copied value. Each leaf is
