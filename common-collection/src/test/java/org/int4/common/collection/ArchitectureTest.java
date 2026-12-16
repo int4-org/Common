@@ -53,18 +53,26 @@ public class ArchitectureTest {
   private final ArchRule noClassesShouldDependOnUpperPackages = DependencyRules.NO_CLASSES_SHOULD_DEPEND_UPPER_PACKAGES;
 
   @ArchTest
-  private final ArchRule noClassesShouldPubliclyImplementInterfaceInSamePackage = noClasses().should(publiclyImplementInterfacesInSamePackage());
+  private final ArchRule noClassesShouldPubliclyImplementPublicInterfaceInSamePackage = noClasses().should(publiclyImplementInterfacesInSamePackage());
 
   private static ArchCondition<JavaClass> publiclyImplementInterfacesInSamePackage() {
-    return new ArchCondition<>("publicly implement interfaces that reside in same package") {
+    return new ArchCondition<>("publicly implement public non-sealed interfaces that reside in same package") {
       @Override
       public void check(JavaClass cls, ConditionEvents events) {
-        for(JavaClass iface : cls.getAllRawInterfaces()) {
-          boolean isSamePackageAndPublic = iface.getPackage().equals(cls.getPackage())
-            && Modifier.isPublic(cls.reflect().getModifiers())
-            && !Modifier.isAbstract(cls.reflect().getModifiers());
+        int modifiers = cls.reflect().getModifiers();
 
-          events.add(new SimpleConditionEvent(iface, isSamePackageAndPublic, cls.getDescription() + " is public and not abstract and implements <" + iface.getFullName() + "> in same package"));
+        if(!Modifier.isPublic(modifiers) || Modifier.isAbstract(modifiers)) {
+          return;
+        }
+
+        for(JavaClass iface : cls.getAllRawInterfaces()) {
+          boolean isViolation = iface.getPackage().equals(cls.getPackage())
+            && Modifier.isPublic(iface.reflect().getModifiers())
+            && !iface.reflect().isSealed();
+
+          String message = cls.getDescription() + " is public and not abstract and implements public non-sealed <" + iface.getFullName() + "> in same package";
+
+          events.add(new SimpleConditionEvent(iface, isViolation, message));
         }
       }
     };
