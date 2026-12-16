@@ -538,11 +538,41 @@ public final class BTreeList<E> extends AbstractList<E> implements Cloneable, Fo
     super.replaceAll(operator);
   }
 
+  /**
+   * {@inheritDoc}
+   * <p>
+   * The list is sorted leaf by leaf, after which the sorted leaves are merged, which needs
+   * little extra memory (a few leaves, not a copy of the list). The sort is stable. Iterators
+   * of this list fail after a sort, as the leaves they use were replaced. If the comparator
+   * throws, the list is left with all of its elements, in an unspecified order.
+   */
   @Override
   public void sort(Comparator<? super E> c) {
+    sort(c, LeafSorter.DEFAULT_WIDTH, LeafSorter.AUTO);
+  }
+
+  void sort(Comparator<? super E> c, int width, int chunkLeaves) {
     checkMutable();
 
-    super.sort(c);
+    if(size < 2) {
+      return;
+    }
+
+    LeafSorter sorter = new LeafSorter(root, owner, c, width, chunkLeaves);
+
+    try {
+      sorter.sort();
+    }
+    finally {
+      Node sorted = sorter.result();
+
+      if(sorted != null) {
+        root = sorted;
+      }
+
+      modCount++;
+      version++;
+    }
   }
 
   @Override

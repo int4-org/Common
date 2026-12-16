@@ -830,6 +830,39 @@ final class Node {  // package private until there is a good reason to allow pub
   }
 
   /*
+   * Makes the values of this leaf the range of the given length that starts at the given
+   * index of its array, which must hold the values there already and not wrap around.
+   */
+  void setLeafRange(int start, int count) {
+    assert isLeaf();
+    assert start >= 0 && count >= 0 && start + count <= slots.length : "range outside of the array: " + start + " + " + count;
+
+    this.rotation = start;
+    this.usedSlots = count;
+  }
+
+  /*
+   * Returns a tree with the same shape as the tree rooted at this node, but which has the
+   * leaves supplied by the given iterator, in order, as its leaves. The leaves must have
+   * the same number of values as the leaves they replace, so that the sizes of the nodes above
+   * them stay correct. Nodes that are not owned by the given owner are copied, and the nodes
+   * that are owned are changed.
+   */
+  Node withLeaves(Owner owner, Iterator<Node> leaves) {
+    if(isLeaf()) {
+      return leaves.next();
+    }
+
+    Node node = owned(owner);
+
+    for(int i = 0; i < node.usedSlots; i++) {
+      node.slots[i] = node.getNode(i).withLeaves(owner, leaves);
+    }
+
+    return node;
+  }
+
+  /*
    * Copies all values of the tree rooted at this node, in order, to the given array starting
    * at the given position. Returns the position after the last copied value. Each leaf is
    * copied with at most two bulk copies, as its values may wrap around the end of its array.
