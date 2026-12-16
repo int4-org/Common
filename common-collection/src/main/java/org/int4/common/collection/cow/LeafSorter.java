@@ -202,8 +202,8 @@ final class LeafSorter {
       try {
         recover();
       }
-      catch(RuntimeException | Error r) {
-        e.addSuppressed(r);
+      catch(RuntimeException | Error t) {
+        e.addSuppressed(t);
       }
 
       throw e;

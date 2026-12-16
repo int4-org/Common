@@ -651,7 +651,7 @@ public abstract class Immutable {
     }
   }
 
-  private static abstract class AbstractImmutableSortedMap<K, V, D extends SortedMap<K, V>> extends AbstractImmutableSequencedMap<K, V, D> implements SortedMap<K, V> {
+  private abstract static class AbstractImmutableSortedMap<K, V, D extends SortedMap<K, V>> extends AbstractImmutableSequencedMap<K, V, D> implements SortedMap<K, V> {
 
     AbstractImmutableSortedMap(D delegate) {
       super(delegate);
@@ -925,7 +925,7 @@ public abstract class Immutable {
     }
   }
 
-  private static abstract class AbstractImmutableNavigableSet<E, D extends NavigableSet<E>> extends AbstractImmutableSortedSet<E, D> implements NavigableSet<E> {
+  private abstract static class AbstractImmutableNavigableSet<E, D extends NavigableSet<E>> extends AbstractImmutableSortedSet<E, D> implements NavigableSet<E> {
 
     AbstractImmutableNavigableSet(D delegate, UnaryOperator<Iterator<E>> readOnlyIteratorSupplier) {
       super(delegate, readOnlyIteratorSupplier);
@@ -1011,7 +1011,7 @@ public abstract class Immutable {
     }
   }
 
-  private static abstract class AbstractImmutableSortedSet<E, D extends SortedSet<E>> extends AbstractImmutableSequencedSet<E, D> implements SortedSet<E> {
+  private abstract static class AbstractImmutableSortedSet<E, D extends SortedSet<E>> extends AbstractImmutableSequencedSet<E, D> implements SortedSet<E> {
 
     AbstractImmutableSortedSet(D delegate, UnaryOperator<Iterator<E>> readOnlyIteratorSupplier) {
       super(delegate, readOnlyIteratorSupplier);
@@ -1060,7 +1060,7 @@ public abstract class Immutable {
     }
   }
 
-  private static abstract class AbstractImmutableSequencedSet<E, D extends SequencedSet<E>> extends AbstractImmutableSet<E, D> implements SequencedSet<E> {
+  private abstract static class AbstractImmutableSequencedSet<E, D extends SequencedSet<E>> extends AbstractImmutableSet<E, D> implements SequencedSet<E> {
 
     AbstractImmutableSequencedSet(D delegate, UnaryOperator<Iterator<E>> readOnlyIteratorSupplier) {
       super(delegate, readOnlyIteratorSupplier);

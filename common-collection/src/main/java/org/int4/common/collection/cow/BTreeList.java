@@ -214,8 +214,8 @@ import org.int4.common.collection.cow.Node.Slot;
  * was frozen. Iterators are never shared; each thread must use its own.
  *
  * @param <E> the type of elements in this list
- * @see java.util.List
  * @author John Hendrikx
+ * @see java.util.List
  */
 public final class BTreeList<E> extends AbstractList<E> implements Cloneable, Forkable<BTreeList<E>>, Freezable, Snapshottable<BTreeList<E>> {
   private static final int DEFAULT_NODE_SIZE = 128;  // must be a power of 2

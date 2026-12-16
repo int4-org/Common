@@ -25,7 +25,7 @@ Traditional testing methods often miss subtle edge cases:
 To test a component, you implement the `Explorable` interface. The runner interacts with your model via three main components:
 
 ### 1. State Snapshot (`snapshot()`)
-A method that returns an immutable representation of the *logical* state. The runner uses this to prune the search tree. 
+A method that returns an immutable representation of the *logical* state. The runner uses this to prune the search tree.
 > **Tip**: Use a Java **`record`** for your snapshot. Records provide built-in, value-based `equals()` and `hashCode()` implementations, which are critical for correct pruning.
 
 ### 2. The Dual-State Pattern (`@Action`)
@@ -119,11 +119,11 @@ void exploreQueue() {
 When a failure occurs, the runner provides a path report and the specific failing assertion:
 
 ```text
-org.opentest4j.AssertionFailedError: Path 61 failed: 
+org.opentest4j.AssertionFailedError: Path 61 failed:
  - enqueue(A) -> State[queue=[A]]
  - enqueue(B) -> State[queue=[A, B]]
  - dequeue -> State[queue=[B]]
-[Queue contents] 
+[Queue contents]
 expected: ["B"]
  but was: ["A"]
   at org.int4.common.test/examples.QueueExplorable.assertQueueContents(QueueExplorable.java:42)

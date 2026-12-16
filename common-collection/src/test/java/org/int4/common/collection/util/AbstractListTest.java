@@ -208,8 +208,8 @@ public abstract class AbstractListTest {
 
   @Nested
   class WhenHasOneElement extends InvariantTests {
-    private static String ELEMENT = "S";
-    private static String ANOTHER_ELEMENT = "T";
+    private static final String ELEMENT = "S";
+    private static final String ANOTHER_ELEMENT = "T";
 
     {
       testList.add(ELEMENT);
@@ -703,7 +703,7 @@ public abstract class AbstractListTest {
 
   @Nested
   class IteratorStressTests {
-    private static int OPERATIONS = 100000;
+    private static final int OPERATIONS = 100000;
 
     private Random random = new Random(42); // Fixed seed for reproducibility
     private List<String> referenceList = new ArrayList<>();
@@ -780,15 +780,15 @@ public abstract class AbstractListTest {
 
   @Nested
   class StressTests {
-    private final int OPERATIONS = stressTestOperations;
-    private final String[] STRINGS = new String[OPERATIONS];
+    private final int operations = stressTestOperations;
+    private final String[] strings = new String[operations];
 
     private Random random = new Random(42); // Fixed seed for reproducibility
     private List<String> referenceList = new ArrayList<>();
 
     {
-      for(int i = 0; i < OPERATIONS; i++) {
-        STRINGS[i] = "" + i;
+      for(int i = 0; i < operations; i++) {
+        strings[i] = "" + i;
       }
     }
 
@@ -797,10 +797,10 @@ public abstract class AbstractListTest {
       assumeTrue(supportsAddIndexT());
       assumeTrue(supportsRemoveIndex());
 
-      for(int i = 0; i < OPERATIONS; i++) {
+      for(int i = 0; i < operations; i++) {
         int index = random.nextInt(referenceList.size() + 1);
         double d = random.nextDouble();
-        String s = STRINGS[i];
+        String s = strings[i];
 
         if(d < 0.05) {
           testList.addLast(s);
@@ -825,7 +825,7 @@ public abstract class AbstractListTest {
     void stressTestFavoringNearBeginningInsertions() {
       assumeTrue(supportsAddIndexT());
 
-      for(int i = 0; i < OPERATIONS; i++) {
+      for(int i = 0; i < operations; i++) {
         int index = insertRandomlyFavoringBeginning(i);
 
         assertThat(testList)
@@ -838,7 +838,7 @@ public abstract class AbstractListTest {
     void stressTestFavoringNearEndingInsertions() {
       assumeTrue(supportsAddIndexT());
 
-      for(int i = 0; i < OPERATIONS; i++) {
+      for(int i = 0; i < operations; i++) {
         int index = insertRandomlyFavoringEnding(i);
 
         assertThat(testList)
@@ -851,10 +851,10 @@ public abstract class AbstractListTest {
     void stressTestOnlyNearBeginningInsertions() {
       assumeTrue(supportsAddIndexT());
 
-      for(int i = 0; i < OPERATIONS; i++) {
+      for(int i = 0; i < operations; i++) {
         int index = random.nextInt(referenceList.size() / 3 + 1);
         double d = random.nextDouble();
-        String s = STRINGS[i];
+        String s = strings[i];
 
         if(d < 0.05) {
           testList.addFirst(s);
@@ -875,10 +875,10 @@ public abstract class AbstractListTest {
     void stressTestOnlyNearEndingInsertions() {
       assumeTrue(supportsAddIndexT());
 
-      for(int i = 0; i < OPERATIONS; i++) {
+      for(int i = 0; i < operations; i++) {
         int index = random.nextInt(referenceList.size() / 3 + 1) + referenceList.size() * 2 / 3;
         double d = random.nextDouble();
-        String s = STRINGS[i];
+        String s = strings[i];
 
         if(d < 0.05) {
           testList.addLast(s);
@@ -899,15 +899,15 @@ public abstract class AbstractListTest {
     void stressTestRandomRemovals() {
       assumeTrue(supportsRemoveIndex());
 
-      for(int i = 0; i < OPERATIONS; i++) {
-        String s = STRINGS[i];
+      for(int i = 0; i < operations; i++) {
+        String s = strings[i];
 
         testList.add(s);
         referenceList.add(s);
         assertThat(testList).isEqualTo(referenceList);
       }
 
-      for(int i = 0; i < OPERATIONS; i++) {
+      for(int i = 0; i < operations; i++) {
         double d = random.nextDouble();
 
         if(d < 0.05) {
@@ -934,7 +934,7 @@ public abstract class AbstractListTest {
       assumeTrue(supportsAddIndexT());
       assumeTrue(supportsRemoveIndex());
 
-      for(int i = 0; i < OPERATIONS; i++) {
+      for(int i = 0; i < operations; i++) {
         String type = referenceList.isEmpty() || random.nextDouble() < 0.6 ? "add" : "remove";
         int index;
 
@@ -955,7 +955,7 @@ public abstract class AbstractListTest {
     void stressTestRandomRemovalsAndInsertionsAtEnd() {
       assumeTrue(supportsRemoveIndex());
 
-      for(int i = 0; i < OPERATIONS; i++) {
+      for(int i = 0; i < operations; i++) {
         String type = referenceList.isEmpty() || random.nextDouble() < 0.6 ? "add" : "remove";
         int index;
 
@@ -977,7 +977,7 @@ public abstract class AbstractListTest {
       assumeTrue(supportsAddIndexT());
       assumeTrue(supportsRemoveIndex());
 
-      for(int i = 0; i < OPERATIONS; i++) {
+      for(int i = 0; i < operations; i++) {
         String type = referenceList.isEmpty() || random.nextDouble() < 0.6 ? "add" : "remove";
         int index;
 
@@ -995,7 +995,7 @@ public abstract class AbstractListTest {
     }
 
     private int append(int i) {
-      String s = STRINGS[i];
+      String s = strings[i];
       int index = referenceList.size();
 
       testList.addLast(s);
@@ -1006,7 +1006,7 @@ public abstract class AbstractListTest {
 
     private int insertRandomlyFavoringBeginning(int i) {
       double d = random.nextDouble();
-      String s = STRINGS[i];
+      String s = strings[i];
       int index;
 
       if(d < 0.05) {
@@ -1037,7 +1037,7 @@ public abstract class AbstractListTest {
 
     private int insertRandomlyFavoringEnding(int i) {
       double d = random.nextDouble();
-      String s = STRINGS[i];
+      String s = strings[i];
       int index;
 
       if(d < 0.05) {

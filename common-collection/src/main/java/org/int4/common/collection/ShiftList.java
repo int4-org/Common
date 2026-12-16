@@ -93,12 +93,11 @@ import java.util.stream.Stream;
  * </ul>
  *
  * @param <E> the type of elements in this list
- *
+ * @author John Hendrikx
  * @see java.util.List
  * @see java.util.Deque
  * @see java.util.ArrayList
  * @see java.util.LinkedList
- * @author John Hendrikx
  */
 public sealed class ShiftList<E> extends AbstractList<E> implements Deque<E>, RandomAccess, Cloneable {
   private static final Object[] EMPTY_DATA = new Object[0];

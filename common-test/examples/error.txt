@@ -1,12 +1,12 @@
-org.opentest4j.AssertionFailedError: Path 61 failed: 
+org.opentest4j.AssertionFailedError: Path 61 failed:
  - enqueue(A) -> State[queue=[A]]
  - enqueue(B) -> State[queue=[A, B]]
  - dequeue -> State[queue=[B]]
-[Queue contents] 
+[Queue contents]
 expected: ["B"]
  but was: ["A"]
   at org.int4.common.test/examples.LinkedHashSetAsDeduplicatingQueueExploratoryTest$QueueExplorable.assertQueueContents(LinkedHashSetAsDeduplicatingQueueExploratoryTest.java:42)
-[Peeked element] 
+[Peeked element]
 expected: "B"
  but was: "A"
   at org.int4.common.test/examples.LinkedHashSetAsDeduplicatingQueueExploratoryTest$QueueExplorable.assertPeekedElement(LinkedHashSetAsDeduplicatingQueueExploratoryTest.java:49)

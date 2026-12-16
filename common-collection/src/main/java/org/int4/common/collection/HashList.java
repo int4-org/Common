@@ -51,7 +51,7 @@ import java.util.Objects;
  *   <li>Duplicates are allowed and remain in the order they were added.</li>
  *   <li>Random access via {@link java.util.List#get(int)} is O(n) in the worst case
  *       (when the list contains tombstones). Consequently, iterating over the list
- *       using an index-based loop is O(n²), similar to {@link java.util.LinkedList}.
+ *       using an index-based loop is O(n^2), similar to {@link java.util.LinkedList}.
  *       Users should prefer the {@link #iterator()} or for-each loops for O(n) total
  *       iteration performance.</li>
  *   <li>The list automatically grows as needed and may shrink when many elements are removed,
@@ -79,9 +79,9 @@ import java.util.Objects;
  * }</pre>
  *
  * @param <T> the type of elements held in this list
+ * @author John Hendrikx
  * @see java.util.ArrayList
  * @see java.util.LinkedList
- * @author John Hendrikx
  */
 public class HashList<T> extends AbstractList<T> {
 
