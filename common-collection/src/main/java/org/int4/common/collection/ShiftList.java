@@ -360,6 +360,115 @@ public sealed class ShiftList<E> extends AbstractList<E> implements Deque<E>, Ra
     this.size = size + 1;
   }
 
+  /*
+   * Implementation of Deque interface:
+   */
+
+  @Override
+  public boolean offer(E e) {
+    return add(e);
+  }
+
+  @Override
+  public boolean offerFirst(E e) {
+    addFirst(e);
+
+    return true;
+  }
+
+  @Override
+  public boolean offerLast(E e) {
+    addLast(e);
+
+    return true;
+  }
+
+  @Override
+  public E remove() {
+    return removeFirst();
+  }
+
+  @Override
+  public void push(E e) {
+    addFirst(e);
+  }
+
+  @Override
+  public E pop() {
+    return removeFirst();
+  }
+
+  @Override
+  public E poll() {
+    return pollFirst();
+  }
+
+  @Override
+  public E element() {
+    return getFirst();
+  }
+
+  @Override
+  public E peek() {
+    return peekFirst();
+  }
+
+  @Override
+  public boolean removeFirstOccurrence(Object o) {
+    int index = indexOf(o);
+
+    if(index == -1) {
+      return false;
+    }
+
+    remove(index);
+
+    return true;
+  }
+
+  @Override
+  public boolean removeLastOccurrence(Object o) {
+    int index = lastIndexOf(o);
+
+    if(index == -1) {
+      return false;
+    }
+
+    remove(index);
+
+    return true;
+  }
+
+  @Override
+  public E pollFirst() {
+    return isEmpty() ? null : removeFirst();
+  }
+
+  @Override
+  public E pollLast() {
+    return isEmpty() ? null : removeLast();
+  }
+
+  @Override
+  public E peekFirst() {
+    return isEmpty() ? null : getFirst();
+  }
+
+  @Override
+  public E peekLast() {
+    return isEmpty() ? null : getLast();
+  }
+
+  @Override
+  public E getFirst() {
+    return super.getFirst();
+  }
+
+  @Override
+  public E getLast() {
+    return super.getLast();
+  }
+
   @Override
   public boolean add(E e) {
     addLast(e);
@@ -533,25 +642,6 @@ public sealed class ShiftList<E> extends AbstractList<E> implements Deque<E>, Ra
   }
 
   @Override
-  public E removeLast() {
-    final int newSize = this.size - 1;
-
-    if(newSize < 0) {
-      throw new NoSuchElementException();
-    }
-
-    modCount++;
-
-    int dataIndex = toDataIndex(newSize);
-    E deletedElement = this.data[dataIndex];
-
-    this.data[dataIndex] = null;
-    this.size = newSize;
-
-    return deletedElement;
-  }
-
-  @Override
   public E remove(int index) {
     Objects.checkIndex(index, size);  // Check this first to throw correct exception (as removeLast will throw a different one)
 
@@ -624,6 +714,25 @@ public sealed class ShiftList<E> extends AbstractList<E> implements Deque<E>, Ra
   }
 
   @Override
+  public E removeLast() {
+    final int newSize = this.size - 1;
+
+    if(newSize < 0) {
+      throw new NoSuchElementException();
+    }
+
+    modCount++;
+
+    int dataIndex = toDataIndex(newSize);
+    E deletedElement = this.data[dataIndex];
+
+    this.data[dataIndex] = null;
+    this.size = newSize;
+
+    return deletedElement;
+  }
+
+  @Override
   public void clear() {
     modCount++;
 
@@ -685,12 +794,6 @@ public sealed class ShiftList<E> extends AbstractList<E> implements Deque<E>, Ra
     return baseIndex | ((rotations[block] + position) & blockMask);
   }
 
-  private int toPosition(int index) {
-    int mask = data.length - 1;
-
-    return (index + offset) & mask;
-  }
-
   String dataToString() {
     StringBuilder sb = new StringBuilder();
 
@@ -735,6 +838,12 @@ public sealed class ShiftList<E> extends AbstractList<E> implements Deque<E>, Ra
     return sb.toString();
   }
 
+  private int toPosition(int index) {
+    int mask = data.length - 1;
+
+    return (index + offset) & mask;
+  }
+
   private static <T> void circularShiftRight(T[] data, int offset, int length, int index, int count) {
     // mimics: System.arraycopy(data, index, data, index + 1, count) with wrap around in range [offset, offset + length)
     int leftOver = count;
@@ -772,115 +881,6 @@ public sealed class ShiftList<E> extends AbstractList<E> implements Deque<E>, Ra
 
       System.arraycopy(data, offset + 1, data, offset, leftOver);
     }
-  }
-
-  /*
-   * Implementation of Deque interface:
-   */
-
-  @Override
-  public boolean offerFirst(E e) {
-    addFirst(e);
-
-    return true;
-  }
-
-  @Override
-  public boolean offerLast(E e) {
-    addLast(e);
-
-    return true;
-  }
-
-  @Override
-  public E pollFirst() {
-    return isEmpty() ? null : removeFirst();
-  }
-
-  @Override
-  public E pollLast() {
-    return isEmpty() ? null : removeLast();
-  }
-
-  @Override
-  public E getFirst() {
-    return super.getFirst();
-  }
-
-  @Override
-  public E getLast() {
-    return super.getLast();
-  }
-
-  @Override
-  public E peekFirst() {
-    return isEmpty() ? null : getFirst();
-  }
-
-  @Override
-  public E peekLast() {
-    return isEmpty() ? null : getLast();
-  }
-
-  @Override
-  public boolean removeFirstOccurrence(Object o) {
-    int index = indexOf(o);
-
-    if(index == -1) {
-      return false;
-    }
-
-    remove(index);
-
-    return true;
-  }
-
-  @Override
-  public boolean removeLastOccurrence(Object o) {
-    int index = lastIndexOf(o);
-
-    if(index == -1) {
-      return false;
-    }
-
-    remove(index);
-
-    return true;
-  }
-
-  @Override
-  public boolean offer(E e) {
-    return add(e);
-  }
-
-  @Override
-  public E remove() {
-    return removeFirst();
-  }
-
-  @Override
-  public E poll() {
-    return pollFirst();
-  }
-
-  @Override
-  public E element() {
-    return getFirst();
-  }
-
-  @Override
-  public E peek() {
-    return peekFirst();
-  }
-
-  @Override
-  public void push(E e) {
-    addFirst(e);
-  }
-
-  @Override
-  public E pop() {
-    return removeFirst();
   }
 
   @Override

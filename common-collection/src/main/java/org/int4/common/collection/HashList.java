@@ -309,11 +309,6 @@ public class HashList<T> extends AbstractList<T> {
       private boolean lastWasNext;
 
       @Override
-      public boolean hasNext() {
-        return logicalIndex < size;
-      }
-
-      @Override
       public T next() {
         checkModCount();
 
@@ -339,8 +334,8 @@ public class HashList<T> extends AbstractList<T> {
       }
 
       @Override
-      public boolean hasPrevious() {
-        return logicalIndex > 0;
+      public boolean hasNext() {
+        return logicalIndex < size;
       }
 
       @Override
@@ -366,6 +361,11 @@ public class HashList<T> extends AbstractList<T> {
         T result = (T)items[physicalIndex];
 
         return result;
+      }
+
+      @Override
+      public boolean hasPrevious() {
+        return logicalIndex > 0;
       }
 
       @Override

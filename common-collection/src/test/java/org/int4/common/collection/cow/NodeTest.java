@@ -682,6 +682,12 @@ public class NodeTest {
     }
   }
 
+  void assertAgainstReference() {
+    List<Object> data = toList(root);
+
+    assertThat(data).isEqualTo(reference);
+  }
+
   private static List<Object> toList(Node root) {
     List<Object> data = new ArrayList<>();
 
@@ -690,12 +696,6 @@ public class NodeTest {
     }
 
     return data;
-  }
-
-  void assertAgainstReference() {
-    List<Object> data = toList(root);
-
-    assertThat(data).isEqualTo(reference);
   }
 
   void add(int index, String element) {

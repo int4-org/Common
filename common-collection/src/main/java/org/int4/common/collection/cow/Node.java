@@ -73,12 +73,6 @@ final class Node {  // package private until there is a good reason to allow pub
     int index() { return index; }
   }
 
-  static Node empty(Owner owner, int leafSize) {
-    Objects.requireNonNull(owner, "owner");
-
-    return new Node(owner, leafSize, true);
-  }
-
   static Node leaf(Owner owner, int leafSize, Object... values) {
     Objects.requireNonNull(owner, "owner");
     Objects.requireNonNull(values, "values");
@@ -174,10 +168,22 @@ final class Node {  // package private until there is a good reason to allow pub
     return nodes.size() == 1 ? nodes.getFirst() : Node.empty(owner, MINIMUM_NODE_SIZE);
   }
 
+  static Node empty(Owner owner, int leafSize) {
+    Objects.requireNonNull(owner, "owner");
+
+    return new Node(owner, leafSize, true);
+  }
+
   static Node nodes(Owner owner, int capacity, Node... nodes) {  // Note: can't be used to create nodes of non-leaf nodes currently
     Objects.requireNonNull(owner, "owner");
 
     return new Node(owner, capacity, nodes);
+  }
+
+  private static Node createSibling(Node previous, Owner owner) {
+    assert previous != null;
+
+    return new Node(owner, previous.slots.length, previous.isLeaf());
   }
 
   /*
@@ -275,18 +281,6 @@ final class Node {  // package private until there is a good reason to allow pub
     this.owner = owner;
   }
 
-  Node owned(Owner owner) {
-    Objects.requireNonNull(owner, "owner");
-
-    if(this.owner == owner) {
-      return this;
-    }
-
-    owner.copies++;
-
-    return new Node(this, owner);
-  }
-
   boolean isOwnedBy(Owner owner) {
     return this.owner == owner;
   }
@@ -352,20 +346,6 @@ final class Node {  // package private until there is a good reason to allow pub
     }
 
     return node;
-  }
-
-  /*
-   * Returns the number of levels of non-leaf nodes above the leaves, which is 0 when this node
-   * is a leaf. All leaves are at the same depth, so following the first child is enough.
-   */
-  int height() {
-    int height = 0;
-
-    for(Node node = this; !node.isLeaf(); node = node.getNode(0)) {
-      height++;
-    }
-
-    return height;
   }
 
   /*
@@ -603,10 +583,6 @@ final class Node {  // package private until there is a good reason to allow pub
     return slots.length == usedSlots;
   }
 
-  private boolean isBelowCapacity(int parentUsedSlots) {
-    return parentUsedSlots == 2 ? usedSlots <= slots.length / 3 : usedSlots < slots.length / 2;
-  }
-
   Object setValue(int index, Object value) {
     int mask = slots.length - 1;
     int rotatedIndex = (rotation + index) & mask;
@@ -791,32 +767,6 @@ final class Node {  // package private until there is a good reason to allow pub
     return removedValue;
   }
 
-  private Node removeNode(int index) {
-    Node value = getNode(index);
-    int copyCount = usedSlots - index - 1;
-
-    // shrinking the child to empty keeps the offsets and the total in step, so removing it afterwards needs no further size changes
-    adjustSize(index, -sizeOf(index));
-
-    if(copyCount != 0) {
-      System.arraycopy(slots, index + 1, slots, index, copyCount);
-      System.arraycopy(childStarts, index + 1, childStarts, index, copyCount);
-    }
-
-    usedSlots--;
-
-    slots[usedSlots] = null;
-    childStarts[usedSlots] = Integer.MAX_VALUE;
-
-    refreshScale();
-
-    return value;
-  }
-
-  boolean isLeaf() {
-    return childStarts == null;
-  }
-
   int getUsedSlots() {
     return usedSlots;
   }
@@ -991,12 +941,6 @@ final class Node {  // package private until there is a good reason to allow pub
 
   }
 
-  private static Node createSibling(Node previous, Owner owner) {
-    assert previous != null;
-
-    return new Node(owner, previous.slots.length, previous.isLeaf());
-  }
-
   private void ownChildren(Owner owner, int startIndex, int count) {
     for(int i = startIndex; i < startIndex + count; i++) {
       ownedChild(owner, i);
@@ -1045,10 +989,6 @@ final class Node {  // package private until there is a good reason to allow pub
 
   private boolean shouldReduceNodes(int nodeCount, int totalChildren) {
     return totalChildren <= ((nodeCount - 1) * (long)capacity() * 820) >> 10;  // Reduce if remaining nodes won't exceed 80% fill rate
-  }
-
-  Node getNode(int index) {
-    return (Node)slots[index];
   }
 
   Object getValue(int index) {
@@ -1118,18 +1058,6 @@ final class Node {  // package private until there is a good reason to allow pub
     return true;
   }
 
-  private void rebalance(int startIndex, int endIndex, int total) {
-    int desiredNodeCount = endIndex - startIndex + 1;
-
-    if(balanceLeft(startIndex, endIndex, total, desiredNodeCount)) {
-      boolean unbalanced = balanceRight(startIndex, endIndex, total, desiredNodeCount);
-
-      assert unbalanced == false;
-    }
-
-    assert isBalanced(startIndex, endIndex);
-  }
-
   private void empty(int startIndex, int endIndex, int total, int desiredEmptyIndex) {
     int desiredNodeCount = endIndex - startIndex;
 
@@ -1168,6 +1096,40 @@ final class Node {  // package private until there is a good reason to allow pub
     }
 
     assert isBalanced(startIndex, endIndex - 1);
+  }
+
+  private void rebalance(int startIndex, int endIndex, int total) {
+    int desiredNodeCount = endIndex - startIndex + 1;
+
+    if(balanceLeft(startIndex, endIndex, total, desiredNodeCount)) {
+      boolean unbalanced = balanceRight(startIndex, endIndex, total, desiredNodeCount);
+
+      assert unbalanced == false;
+    }
+
+    assert isBalanced(startIndex, endIndex);
+  }
+
+  private Node removeNode(int index) {
+    Node value = getNode(index);
+    int copyCount = usedSlots - index - 1;
+
+    // shrinking the child to empty keeps the offsets and the total in step, so removing it afterwards needs no further size changes
+    adjustSize(index, -sizeOf(index));
+
+    if(copyCount != 0) {
+      System.arraycopy(slots, index + 1, slots, index, copyCount);
+      System.arraycopy(childStarts, index + 1, childStarts, index, copyCount);
+    }
+
+    usedSlots--;
+
+    slots[usedSlots] = null;
+    childStarts[usedSlots] = Integer.MAX_VALUE;
+
+    refreshScale();
+
+    return value;
   }
 
   private boolean isBalanced(int startIndex, int endIndex) {
@@ -1441,20 +1403,6 @@ final class Node {  // package private until there is a good reason to allow pub
   }
 
   /*
-   * Returns the start offset of the given child.
-   */
-  private int before(int index) {
-    return childStarts[index] - rotation;
-  }
-
-  /*
-   * Returns the end offset of the given child.
-   */
-  private int end(int index) {
-    return index + 1 < usedSlots ? childStarts[index + 1] - rotation : total;
-  }
-
-  /*
    * Writes the terminator in the first unused slot. A node that is full has no unused slot,
    * but it also is not searched, and is made to have one (by redistributing) right away.
    */
@@ -1602,5 +1550,57 @@ final class Node {  // package private until there is a good reason to allow pub
   @Override
   public String toString() {
     return "Node[slots.length=" + slots.length + "; usedSlots=" + usedSlots + "; rotation=" + rotation + "; total=" + total + "; childStarts=" + (childStarts == null ? "LEAF" : Arrays.toString(childStarts)) + (childStarts == null ? "; slots=" + Arrays.toString(slots) : "") + "]";
+  }
+
+  /*
+   * Returns the number of levels of non-leaf nodes above the leaves, which is 0 when this node
+   * is a leaf. All leaves are at the same depth, so following the first child is enough.
+   */
+  int height() {
+    int height = 0;
+
+    for(Node node = this; !node.isLeaf(); node = node.getNode(0)) {
+      height++;
+    }
+
+    return height;
+  }
+
+  Node owned(Owner owner) {
+    Objects.requireNonNull(owner, "owner");
+
+    if(this.owner == owner) {
+      return this;
+    }
+
+    owner.copies++;
+
+    return new Node(this, owner);
+  }
+
+  private boolean isBelowCapacity(int parentUsedSlots) {
+    return parentUsedSlots == 2 ? usedSlots <= slots.length / 3 : usedSlots < slots.length / 2;
+  }
+
+  Node getNode(int index) {
+    return (Node)slots[index];
+  }
+
+  boolean isLeaf() {
+    return childStarts == null;
+  }
+
+  /*
+   * Returns the start offset of the given child.
+   */
+  private int before(int index) {
+    return childStarts[index] - rotation;
+  }
+
+  /*
+   * Returns the end offset of the given child.
+   */
+  private int end(int index) {
+    return index + 1 < usedSlots ? childStarts[index + 1] - rotation : total;
   }
 }

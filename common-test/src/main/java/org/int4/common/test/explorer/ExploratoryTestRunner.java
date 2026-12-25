@@ -179,7 +179,11 @@ public final class ExploratoryTestRunner {
 
     @Override
     public String toString() {
-      return "Path[steps=" + steps() + " -> " + action.description + "]";
+      return "Path[steps=" + recordedSteps() + " -> " + action.description + "]";
+    }
+
+    private List<RecordedStep> recordedSteps() {
+      return steps();
     }
   }
 

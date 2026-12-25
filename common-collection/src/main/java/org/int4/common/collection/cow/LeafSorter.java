@@ -482,23 +482,6 @@ final class LeafSorter {
   }
 
   /*
-   * Run a is less than run b if its head sorts before that of b, or if they are equal and a is
-   * the earlier run, which keeps the sort stable. A run without values is never less.
-   */
-  private boolean less(Run a, Run b) {
-    if(a.done) {
-      return false;
-    }
-    if(b.done) {
-      return true;
-    }
-
-    int c = comparator.compare(a.head, b.head);
-
-    return c < 0 || (c == 0 && a.number < b.number);
-  }
-
-  /*
    * Returns the best of the runs that lost against the winner, which is the run with the
    * smallest head, apart from the winner itself, or null if there is none. The nodes on the
    * path from the winner to the root of the loser tree hold the best run of every part of the
@@ -516,6 +499,23 @@ final class LeafSorter {
     }
 
     return best;
+  }
+
+  /*
+   * Run a is less than run b if its head sorts before that of b, or if they are equal and a is
+   * the earlier run, which keeps the sort stable. A run without values is never less.
+   */
+  private boolean less(Run a, Run b) {
+    if(a.done) {
+      return false;
+    }
+    if(b.done) {
+      return true;
+    }
+
+    int c = comparator.compare(a.head, b.head);
+
+    return c < 0 || (c == 0 && a.number < b.number);
   }
 
   /*
@@ -542,6 +542,25 @@ final class LeafSorter {
     }
 
     return low;
+  }
+
+  /*
+   * Called when the comparator threw: completes the tree with all values, in an unspecified order,
+   * making the result available.
+   */
+  private void recover() {
+    if(phase == LEAVES) {
+      System.arraycopy(cur, done, next, done, leafCount - done);  // leaves that were not sorted yet were not changed
+    }
+    else {
+      for(int i = 0; i < runCount; i++) {
+        drain(runs[i]);  // the values that were not written yet, as they are
+      }
+
+      System.arraycopy(cur, groupEnd, next, groupEnd, leafCount - groupEnd);
+    }
+
+    result = root.withLeaves(owner, Arrays.asList(next).iterator());
   }
 
   /*
@@ -579,25 +598,6 @@ final class LeafSorter {
         endLeaf();
       }
     }
-  }
-
-  /*
-   * Called when the comparator threw: completes the tree with all values, in an unspecified order,
-   * making the result available.
-   */
-  private void recover() {
-    if(phase == LEAVES) {
-      System.arraycopy(cur, done, next, done, leafCount - done);  // leaves that were not sorted yet were not changed
-    }
-    else {
-      for(int i = 0; i < runCount; i++) {
-        drain(runs[i]);  // the values that were not written yet, as they are
-      }
-
-      System.arraycopy(cur, groupEnd, next, groupEnd, leafCount - groupEnd);
-    }
-
-    result = root.withLeaves(owner, Arrays.asList(next).iterator());
   }
 
   private void emit(Object value) {

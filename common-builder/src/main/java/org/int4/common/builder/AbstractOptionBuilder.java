@@ -59,18 +59,6 @@ public abstract class AbstractOptionBuilder<O, B extends AbstractOptionBuilder<O
   protected AbstractOptionBuilder() {
   }
 
-  /**
-   * Returns this builder cast to its concrete self type.
-   * <p>
-   * This method supports fluent APIs without requiring casts in subclasses.
-   *
-   * @return this builder instance
-   */
-  @SuppressWarnings("unchecked")
-  protected final B self() {
-    return (B)this;
-  }
-
   @Override
   public final B apply(Consumer<? super O> option) {
     Objects.requireNonNull(option, "option");
@@ -105,6 +93,18 @@ public abstract class AbstractOptionBuilder<O, B extends AbstractOptionBuilder<O
     options.add(o -> option.accept(o, parameter1, parameter2, parameter3));
 
     return self();
+  }
+
+  /**
+   * Returns this builder cast to its concrete self type.
+   * <p>
+   * This method supports fluent APIs without requiring casts in subclasses.
+   *
+   * @return this builder instance
+   */
+  @SuppressWarnings("unchecked")
+  protected final B self() {
+    return (B)this;
   }
 
   /**

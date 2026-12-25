@@ -755,12 +755,12 @@ public abstract class Immutable {
       return new ImmutableSequencedSet<>(Collections.unmodifiableSequencedSet(delegate.sequencedEntrySet()), Immutable::entryIterator);  // entries must be immutable as well
     }
 
+    protected abstract D internalReversed();
+
     @Override
     public final D reversed() {
       return internalReversed();
     }
-
-    protected abstract D internalReversed();
   }
 
   private static final class ImmutableMap<K, V> extends AbstractImmutableMap<K, V, Map<K, V>> {
@@ -1066,12 +1066,12 @@ public abstract class Immutable {
       super(delegate, readOnlyIteratorSupplier);
     }
 
+    protected abstract D internalReversed();
+
     @Override
     public final D reversed() {
       return internalReversed();
     }
-
-    protected abstract D internalReversed();
   }
 
   private static final class ImmutableSet<E> extends AbstractImmutableSet<E, Set<E>> {

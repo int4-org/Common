@@ -125,7 +125,7 @@ public class ExploratoryTestRunnerTest {
       .hasMessageContaining("must define at least one action and assertion");
   }
 
-  public static class ValueExplorable implements Explorable {
+  static class ValueExplorable implements Explorable {
     List<String> expected = new ArrayList<>();
     List<String> items = new ArrayList<>();
 
@@ -148,7 +148,7 @@ public class ExploratoryTestRunnerTest {
     }
   }
 
-  public static class EnumExplorable implements Explorable {
+  static class EnumExplorable implements Explorable {
     public enum Color { RED, GREEN, BLUE }
 
     List<Color> expected = new ArrayList<>();
@@ -173,7 +173,7 @@ public class ExploratoryTestRunnerTest {
     }
   }
 
-  public static class MethodExplorable implements Explorable {
+  static class MethodExplorable implements Explorable {
     List<Integer> expected = new ArrayList<>();
     List<Integer> numbers = new ArrayList<>();
 
@@ -200,7 +200,7 @@ public class ExploratoryTestRunnerTest {
     }
   }
 
-  public static class AssumptionExplorable implements Explorable {
+  static class AssumptionExplorable implements Explorable {
     boolean actionRun = false;
 
     @Action
@@ -221,7 +221,7 @@ public class ExploratoryTestRunnerTest {
     }
   }
 
-  public static class IllegalActionExplorable implements Explorable {
+  static class IllegalActionExplorable implements Explorable {
     int state = 0;
 
     @Action
@@ -238,7 +238,7 @@ public class ExploratoryTestRunnerTest {
     }
   }
 
-  public static class FailingExplorable implements Explorable {
+  static class FailingExplorable implements Explorable {
     boolean expectedFailed = false;
     boolean actualFailed = false;
 
@@ -262,33 +262,33 @@ public class ExploratoryTestRunnerTest {
     }
   }
 
-  public static class EmptyExplorable implements Explorable {
+  static class EmptyExplorable implements Explorable {
     @Override public Object snapshot() { return ""; }
   }
 
-  public static class ParamNoSourceExplorable implements Explorable {
+  static class ParamNoSourceExplorable implements Explorable {
     @Action public Runnable doSomething(@SuppressWarnings("unused") int x) { return () -> {}; }
     @Assertion public void check() {}
     @Override public Object snapshot() { return ""; }
   }
 
-  public static class WrongReturnTypeExplorable implements Explorable {
+  static class WrongReturnTypeExplorable implements Explorable {
     @Action public String doSomething() { return ""; }
     @Assertion public void check() {}
     @Override public Object snapshot() { return ""; }
   }
 
-  public static class NoActionsExplorable implements Explorable {
+  static class NoActionsExplorable implements Explorable {
     @Assertion public void check() {}
     @Override public Object snapshot() { return ""; }
   }
 
-  public static class NoAssertionsExplorable implements Explorable {
+  static class NoAssertionsExplorable implements Explorable {
     @Action public Runnable doSomething() { return () -> {}; }
     @Override public Object snapshot() { return ""; }
   }
 
-  public static class MultipleFailuresExplorable implements Explorable {
+  static class MultipleFailuresExplorable implements Explorable {
     @Action public Runnable failMe() { return () -> {}; }
     @Assertion
     public void check() {
@@ -301,7 +301,7 @@ public class ExploratoryTestRunnerTest {
     @Override public Object snapshot() { return ""; }
   }
 
-  public static class HistoryExplorable implements Explorable {
+  static class HistoryExplorable implements Explorable {
     int expectedCount = 0;
     int actualCount = 0;
 

@@ -596,37 +596,6 @@ public final class BTreeList<E> extends AbstractList<E> implements Cloneable, Fo
     super.removeRange(fromIndex, toIndex);
   }
 
-  /**
-   * Returns a shallow copy sharing structure with this instance; the elements themselves are not copied.
-   * The copy is independent for subsequent modifications and is created in constant time. The original
-   * and the clone may be used on different threads, but cloning itself must not run concurrently with
-   * use of this list, unless this list is frozen, as cloning such a list does not change it.
-   * <p>
-   * The clone is always modifiable, also when this list is frozen.
-   *
-   * @return a clone of this instance, never {@code null}
-   */
-  @Override
-  public BTreeList<E> clone() {
-    try {
-      @SuppressWarnings("unchecked")
-      BTreeList<E> clone = (BTreeList<E>)super.clone();
-
-      clone.root = root;
-
-      if(owner != null) {  // a frozen list never modifies its nodes, so it has no need for a new owner and is not changed by cloning
-        this.owner = new Node.Owner();
-      }
-
-      clone.owner = new Node.Owner();
-
-      return clone;
-    }
-    catch(CloneNotSupportedException e) {
-      throw new AssertionError(e);
-    }
-  }
-
   @Override
   public void freeze() {
     owner = null;
@@ -659,6 +628,37 @@ public final class BTreeList<E> extends AbstractList<E> implements Cloneable, Fo
     clone.freeze();
 
     return clone;
+  }
+
+  /**
+   * Returns a shallow copy sharing structure with this instance; the elements themselves are not copied.
+   * The copy is independent for subsequent modifications and is created in constant time. The original
+   * and the clone may be used on different threads, but cloning itself must not run concurrently with
+   * use of this list, unless this list is frozen, as cloning such a list does not change it.
+   * <p>
+   * The clone is always modifiable, also when this list is frozen.
+   *
+   * @return a clone of this instance, never {@code null}
+   */
+  @Override
+  public BTreeList<E> clone() {
+    try {
+      @SuppressWarnings("unchecked")
+      BTreeList<E> clone = (BTreeList<E>)super.clone();
+
+      clone.root = root;
+
+      if(owner != null) {  // a frozen list never modifies its nodes, so it has no need for a new owner and is not changed by cloning
+        this.owner = new Node.Owner();
+      }
+
+      clone.owner = new Node.Owner();
+
+      return clone;
+    }
+    catch(CloneNotSupportedException e) {
+      throw new AssertionError(e);
+    }
   }
 
   @Override
