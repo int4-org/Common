@@ -23,6 +23,7 @@
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <revision>1.0.0-SNAPSHOT</revision>
     <java.version>21</java.version>
+    <int4.checkstyle.version>0.5</int4.checkstyle.version>
   </properties>
 
   <licenses>
@@ -68,8 +69,14 @@
       <scope>test</scope>
     </dependency>
     <dependency>
+      <groupId>org.int4.checkstyle</groupId>
+      <artifactId>checkstyle-test-support</artifactId>
+      <version>${int4.checkstyle.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
       <groupId>com.tngtech.archunit</groupId>
-      <artifactId>archunit-junit5-api</artifactId>
+      <artifactId>archunit-junit5</artifactId>
       <scope>test</scope>
     </dependency>
   </dependencies>
@@ -110,8 +117,8 @@
       </dependency>
       <dependency>
         <groupId>com.tngtech.archunit</groupId>
-        <artifactId>archunit-junit5-api</artifactId>
-        <version>1.3.0</version>
+        <artifactId>archunit-junit5</artifactId>
+        <version>1.5.1</version>
       </dependency>
     </dependencies>
   </dependencyManagement>
@@ -154,6 +161,48 @@
     </resources>
 
     <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-checkstyle-plugin</artifactId>
+        <version>3.6.0</version>
+
+        <dependencies>
+          <dependency>
+            <groupId>com.puppycrawl.tools</groupId>
+            <artifactId>checkstyle</artifactId>
+            <version>14.5.0</version>
+          </dependency>
+          <dependency>
+            <groupId>org.int4.checkstyle</groupId>
+            <artifactId>checkstyle-core</artifactId>
+            <version>${int4.checkstyle.version}</version>
+          </dependency>
+        </dependencies>
+
+        <configuration>
+          <configLocation>checkstyle.xml</configLocation>
+          <violationSeverity>warning</violationSeverity>
+          <includeResources>false</includeResources>
+          <includeTestResources>false</includeTestResources>
+          <failOnViolation>true</failOnViolation>
+          <sourceDirectories>
+            <sourceDirectory>${project.basedir}</sourceDirectory>
+          </sourceDirectories>
+          <includes>**/*.java,**/*.xml,**/*.css,**/*.scss,**/*.properties,**/*.yaml,**/*.yml,**/*.json,**/*.md,**/*.markdown,**/*.txt,**/*.fxml</includes>
+          <excludes>**/target/**,**/.git/**,**/experimental/**</excludes>
+        </configuration>
+
+        <executions>
+          <execution>
+            <id>checkstyle</id>
+            <phase>validate</phase>
+            <goals>
+              <goal>check</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
+
       <plugin>
         <artifactId>maven-compiler-plugin</artifactId>
         <version>3.10.1</version>

@@ -342,43 +342,53 @@ public final class ExploratoryTestRunner {
           }
         }
       }
-      catch(TestAbortedException e) {
-        // assumption failure, skip
+      catch(InvocationTargetException e) {
+        handleFailure(pathsExplored, path, finalState, e.getCause());
       }
-      catch(FailureAggregatingException fae) {  // user assert failure path
-
-        /*
-         * Construct a message with each individual assert's message and relevant
-         * stacktrace + the base trace that they all share:
-         */
-
-        String msg = "Path " + pathsExplored + " failed: " + constructPath(path, finalState);
-        StackTraceElement[] baseTrace = Thread.currentThread().getStackTrace();
-
-        for(Throwable failure : fae.getFailures()) {
-          msg += failure.getMessage() + "\n";
-
-          StackTraceElement[] innerTrace = failure.getStackTrace();
-          int commonSuffixLength = commonSuffixLength(innerTrace, baseTrace);
-
-          for(int j = 0; j < innerTrace.length - commonSuffixLength; j++) {
-            if(!isNoise(innerTrace[j])) {
-              msg += "\tat " + innerTrace[j] + "\n";
-            }
-          }
-        }
-
-        msg += "While running:";
-
-        throw new AssertionFailedError(msg);
-      }
-      catch(Throwable e) {  // user action failure path (shouldn't happen, actions shouldn't throw exceptions)
-        fail("Path " + pathsExplored + ": " + constructPath(path, finalState == null ? e.getClass().getName() + ": " + e.getMessage() : finalState), e);
+      catch(Throwable e) {
+        handleFailure(pathsExplored, path, finalState, e);
       }
     }
 
     System.out.print("\r" + " ".repeat(100) + "\r");
     System.out.println(ExploratoryTestRunner.class.getSimpleName() + ": " + testClass + " -- Explored " + pathsExplored + " paths (" + seenStates.size() + " unique states), longest path: " + maxPathLength + (maxDepth == Integer.MAX_VALUE ? "" : " (max depth: " + maxDepth + ")"));
+  }
+
+  private static void handleFailure(int pathsExplored, Path path, Object finalState, Throwable failure) {
+    if(failure instanceof TestAbortedException) {
+      // assumption failure, skip
+      return;
+    }
+
+    if(failure instanceof FailureAggregatingException fae) {  // user assert failure path
+
+      /*
+       * Construct a message with each individual assert's message and relevant
+       * stacktrace + the base trace that they all share:
+       */
+
+      String msg = "Path " + pathsExplored + " failed: " + constructPath(path, finalState);
+      StackTraceElement[] baseTrace = Thread.currentThread().getStackTrace();
+
+      for(Throwable assertionFailure : fae.getFailures()) {
+        msg += assertionFailure.getMessage() + "\n";
+
+        StackTraceElement[] innerTrace = assertionFailure.getStackTrace();
+        int commonSuffixLength = commonSuffixLength(innerTrace, baseTrace);
+
+        for(int j = 0; j < innerTrace.length - commonSuffixLength; j++) {
+          if(!isNoise(innerTrace[j])) {
+            msg += "\tat " + innerTrace[j] + "\n";
+          }
+        }
+      }
+
+      msg += "While running:";
+
+      throw new AssertionFailedError(msg);
+    }
+
+    fail("Path " + pathsExplored + ": " + constructPath(path, finalState == null ? failure.getClass().getName() + ": " + failure.getMessage() : finalState), failure);
   }
 
   private static List<Object> createPruningKey(int historyDepth, Path path, Object finalState) {
@@ -409,7 +419,7 @@ public final class ExploratoryTestRunner {
     return builder.toString();
   }
 
-  private static Object executePath(Explorable instance, Path path, ThrowingConsumer<Object, FailureAggregatingException> asserter) throws Throwable {
+  private static Object executePath(Explorable instance, Path path, ThrowingConsumer<Object, FailureAggregatingException> asserter) throws Exception {
     if(path.previousSteps != null) {
       path.previousSteps.apply(instance);
 
@@ -418,12 +428,7 @@ public final class ExploratoryTestRunner {
       asserter.accept(instance);
     }
 
-    try {
-      return runAction(instance, path.action);
-    }
-    catch(InvocationTargetException e) {
-      throw e.getCause();
-    }
+    return runAction(instance, path.action);
   }
 
   private static Object runAction(Explorable instance, NamedAction action) throws Exception {
