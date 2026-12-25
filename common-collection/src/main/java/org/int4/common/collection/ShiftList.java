@@ -152,7 +152,7 @@ public sealed class ShiftList<E> extends AbstractList<E> implements Deque<E>, Ra
       this.shift = SHIFTS[Integer.numberOfTrailingZeros(allocationSize)];
 
       @SuppressWarnings("unchecked")
-      E[] array = (E[]) new Object[allocationSize];
+      E[] array = (E[])new Object[allocationSize];
 
       collection.toArray(array);  // ignore return value, if it doesn't work per specification for the given collection, then just break
 
@@ -404,7 +404,7 @@ public sealed class ShiftList<E> extends AbstractList<E> implements Deque<E>, Ra
     int newLength = Math.max(MIN_SIZE, data.length * 2);
 
     @SuppressWarnings("unchecked")
-    E[] newData = (E[]) new Object[newLength];
+    E[] newData = (E[])new Object[newLength];
 
     /*
      * The goal when growing the capacity is to put all new space between
